@@ -97,5 +97,10 @@ public final class LiyaBackupActivity extends Activity {
 
     private void show(String message) { new AlertDialog.Builder(this).setMessage(message).setPositiveButton("ОК", null).show(); }
     private void clearPassword() { if (password != null) Arrays.fill(password, '\0'); password = null; }
-    @Override protected void onDestroy() { clearPassword(); super.onDestroy(); }
+    @Override protected void onDestroy() {
+        clearPassword();
+        LiyaAccessibilityService service = LiyaAccessibilityService.getInstance();
+        if (service != null) service.startContinuousVoice();
+        super.onDestroy();
+    }
 }
