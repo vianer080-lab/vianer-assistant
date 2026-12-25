@@ -67,6 +67,7 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
     private Runnable danceRunnable;
     private TextToSpeech tts;
     private boolean personalAutoListening;
+    private boolean openingPersonalChild;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -204,16 +205,19 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
         menu.addView(button("Мир Лии · прототип", v -> {
             personalAutoListening = false;
             if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            openingPersonalChild = true;
             startActivity(new Intent(this, LiyaWorldActivity.class));
         }));
         menu.addView(button("Написать в WhatsApp / Telegram", v -> {
             personalAutoListening = false;
             if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            openingPersonalChild = true;
             startActivity(new Intent(this, LiyaMessageActivity.class));
         }));
         menu.addView(button("Копия памяти на карту", v -> {
             personalAutoListening = false;
             if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            openingPersonalChild = true;
             startActivity(new Intent(this, LiyaBackupActivity.class));
         }));
         menu.addView(button("Заблокировать", v -> {
@@ -492,6 +496,7 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
         if (command.contains("мир лии") || command.contains("открой мир")) {
             personalAutoListening = false;
             if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            openingPersonalChild = true;
             startActivity(new Intent(this, LiyaWorldActivity.class));
         }
         else if ((command.contains("whatsapp") || command.contains("вотсап") || command.contains("ватсап") || command.contains("телеграм") || command.contains("telegram"))
@@ -502,6 +507,7 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
             if (colon >= 0) draft.putExtra("message", raw.substring(colon + 1).trim());
             personalAutoListening = false;
             if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            openingPersonalChild = true;
             startActivity(draft);
         }
         else if (command.contains("стоп")) { stopDance(); showAndSpeakPersonal("Остановилась."); }
@@ -681,7 +687,7 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
             if (recognizer != null) recognizer.destroy();
             recognizer = null;
             LiyaAccessibilityService service = LiyaAccessibilityService.getInstance();
-            if (service != null) service.startContinuousVoice();
+            if (service != null && !openingPersonalChild) service.startContinuousVoice();
             unlocked = false;
             finish();
         }
