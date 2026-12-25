@@ -133,6 +133,7 @@ func _ready():
 		voice.pressed.connect(func(): android_host.listenRussian())
 		input_row.add_child(voice)
 	pose()
+	print("LIYA_SCENE_READY voice=",android_host!=null)
 	if "--test" in OS.get_cmdline_user_args():
 		call_deferred("test")
 func submit(s):
