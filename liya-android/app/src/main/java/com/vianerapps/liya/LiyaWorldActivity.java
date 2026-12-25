@@ -129,6 +129,12 @@ public final class LiyaWorldActivity extends Activity {
         }
     }
 
+    @Override protected void onDestroy() {
+        LiyaAccessibilityService service = LiyaAccessibilityService.getInstance();
+        if (service != null) service.startContinuousVoice();
+        super.onDestroy();
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request == VOICE_REQUEST && result == RESULT_OK && data != null) {
