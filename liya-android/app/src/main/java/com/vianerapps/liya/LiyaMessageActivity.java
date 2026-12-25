@@ -84,4 +84,10 @@ public final class LiyaMessageActivity extends Activity {
                 }
             }).show();
     }
+
+    @Override protected void onDestroy() {
+        LiyaAccessibilityService service = LiyaAccessibilityService.getInstance();
+        if (service != null) service.startContinuousVoice();
+        super.onDestroy();
+    }
 }
