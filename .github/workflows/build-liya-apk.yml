@@ -57,6 +57,7 @@ jobs:
           -PLIYA_API_URL="${{ secrets.LIYA_API_URL }}"
           -PLIYA_DEVICE_TOKEN="${{ secrets.LIYA_DEVICE_TOKEN }}"
           -PLIYA_WORLD_URL="${{ secrets.LIYA_WORLD_URL }}"
+          -PLIYA_SIGNING_FILE="$HOME/.android/debug.keystore"
       - name: Verify package and signing certificate
         run: |
           apk=liya-android/app/build/outputs/apk/debug/app-debug.apk
