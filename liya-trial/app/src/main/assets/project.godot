@@ -1,0 +1,12 @@
+config_version=5
+[application]
+config/name="Лия • Уборка"
+run/main_scene="res://room.tscn"
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=1000
+window/stretch/mode="canvas_items"
+window/handheld/orientation=1
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

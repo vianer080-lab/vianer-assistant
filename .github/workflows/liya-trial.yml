@@ -1,0 +1,37 @@
+name: Liya isolated 3D trial
+on:
+  push:
+    branches: [liya-3d-trial-03]
+    paths: ['liya-trial/**','.github/workflows/liya-trial.yml']
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+          cache-disabled: true
+      - run: gradle --no-daemon -p liya-trial :app:assembleDebug
+      - run: |
+          cp liya-trial/app/build/outputs/apk/debug/app-debug.apk Liya-Trial.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)
+          "$tools/apksigner" verify --print-certs Liya-Trial.apk
+          "$tools/aapt" dump badging Liya-Trial.apk | head -50
+          unzip -tq Liya-Trial.apk
+          sha256sum Liya-Trial.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liya-3d-trial
+          path: Liya-Trial.apk
+          compression-level: 0
+          retention-days: 7

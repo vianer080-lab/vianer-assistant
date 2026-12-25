@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' version '8.9.2' }
+android {
+    namespace 'com.vianerapps.trial'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.vianerapps.liya.cleantrial'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '0.3'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+    androidResources { noCompress += ['gd', 'tscn', 'godot'] }
+}
+dependencies {
+    implementation 'org.godotengine:godot:4.5.0.stable'
+    implementation 'androidx.fragment:fragment:1.8.6'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+}
