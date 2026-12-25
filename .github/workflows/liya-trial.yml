@@ -49,25 +49,26 @@ jobs:
           echo no | avdmanager create avd -n trial -k "system-images;android-30;default;x86_64" --force
           find "$HOME" -name trial.ini -print
           emulator -list-avds
-          emulator -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 > /tmp/boot.log 2>&1 &
+          emulator -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu lavapipe -memory 2048 > /tmp/boot.log 2>&1 &
           trap 'tail -20 /tmp/boot.log; timeout 5 adb logcat -d | grep -Ei "godot|FATAL EXCEPTION|AndroidRuntime|SIGSEGV" | tail -80; timeout 5 adb emu kill || true' EXIT
           timeout 70 adb wait-for-device
           for i in $(seq 1 60); do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
           done
+          adb shell wm size 720x1440
           adb shell input keyevent 82
           adb install -r Liya-Trial.apk
           adb logcat -c
           adb shell am start -W -n com.vianerapps.liya.cleantrial/com.vianerapps.trial.RoomActivity
           sleep 12
           adb exec-out screencap -p > start.png
-          adb shell input tap 360 290
+          adb shell input tap 277 368
           sleep 4
           adb exec-out screencap -p > scene.png
           adb shell pidof com.vianerapps.liya.cleantrial
           adb logcat -d | grep 'LIYA_SCENE_READY'
-          if adb logcat -d | grep -E 'SCRIPT ERROR|FATAL EXCEPTION'; then exit 1; fi
+          if adb logcat -d | grep -E 'SCRIPT ERROR|FATAL EXCEPTION|Program linking failed'; then exit 1; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
