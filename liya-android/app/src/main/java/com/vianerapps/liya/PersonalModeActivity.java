@@ -6,6 +6,7 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.app.Activity;
+import android.app.KeyguardManager;
 import android.Manifest;
 import android.hardware.biometrics.BiometricPrompt;
 import android.content.Context;
@@ -50,6 +51,7 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
     private static final String PREFS = "liya_personal_private";
     private static final String PIN_HASH = "pin_hash";
     private static final int PERSONAL_SYSTEM_SPEECH = 501;
+    private static final int PERSONAL_DEVICE_CREDENTIAL = 503;
     private SharedPreferences prefs;
     private boolean unlocked;
     private int hairstyle;
@@ -112,7 +114,23 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             content.addView(button("ОТКРЫТЬ ПО ОТПЕЧАТКУ", v -> authenticateBiometric()));
         }
+        content.addView(button("ЗАБЫЛ PIN — КОД ТЕЛЕФОНА", v -> confirmPinReset()));
         setContent(content);
+    }
+
+    private void confirmPinReset() {
+        KeyguardManager keyguard = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
+        if (keyguard == null || !keyguard.isDeviceSecure()) {
+            Toast.makeText(this, "На телефоне не настроен код блокировки", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent confirmation = keyguard.createConfirmDeviceCredentialIntent(
+            "Сброс PIN Лии", "Введите код разблокировки телефона");
+        if (confirmation == null) {
+            Toast.makeText(this, "Не удалось открыть проверку телефона", Toast.LENGTH_LONG).show();
+            return;
+        }
+        startActivityForResult(confirmation, PERSONAL_DEVICE_CREDENTIAL);
     }
 
     private void authenticateBiometric() {
@@ -423,6 +441,12 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PERSONAL_DEVICE_CREDENTIAL) {
+            // Keep the old PIN until a new PIN is saved. Cancel leaves the section locked.
+            if (resultCode == RESULT_OK) showPinSetup();
+            else showUnlock();
+            return;
+        }
         if (requestCode != PERSONAL_SYSTEM_SPEECH) return;
         if (resultCode == RESULT_OK && data != null) {
             ArrayList<String> heard = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
