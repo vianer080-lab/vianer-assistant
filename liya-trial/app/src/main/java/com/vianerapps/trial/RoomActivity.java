@@ -23,6 +23,49 @@ public final class RoomActivity extends GodotActivity {
     private int gen,errors;
     private TextToSpeech tts;
     private SpeechRecognizer mic;
+    private final Runnable tryBargeIn=this::listenForInterrupt;
+    private void listenForInterrupt(){
+        if(!foreground||!session||!speaking||mic!=null||Build.VERSION.SDK_INT<31)return;
+        try{
+            if(!SpeechRecognizer.isOnDeviceRecognitionAvailable(this))return;
+            final SpeechRecognizer current=SpeechRecognizer.createOnDeviceSpeechRecognizer(this);
+            mic=current;
+            current.setRecognitionListener(new RecognitionListener(){
+                public void onReadyForSpeech(Bundle b){
+                    if(mic==current)state="Микрофон включён · «Лия, подожди»";
+                }
+                public void onBeginningOfSpeech(){}
+                public void onRmsChanged(float f){}
+                public void onBufferReceived(byte[] b){}
+                public void onEndOfSpeech(){}
+                public void onEvent(int i,Bundle b){}
+                public void onError(int code){
+                    if(mic!=current)return;
+                    closeMic();
+                    state="Говорю · кнопка «Перебить»";
+                    if(code==6||code==7)ui.postDelayed(tryBargeIn,550);
+                }
+                public void onResults(Bundle b){check(b,true);}
+                public void onPartialResults(Bundle b){check(b,false);}
+                private void check(Bundle b,boolean last){
+                    if(mic!=current||!speaking)return;
+                    ArrayList<String> items=b==null?null:b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    if(items!=null&&!items.isEmpty()&&items.get(0)!=null){
+                        String q=items.get(0).toLowerCase(Locale.ROOT).replaceAll("[.,!?]","").trim();
+                        if(q.matches(".*лия +(подожди|стоп|постой)( .*|$)")&&!caption.toLowerCase(Locale.ROOT).replaceAll("[.,!?]","").contains("лия подожди")){
+                            interruptNow();state="Остановилась";ui.postDelayed(retry,200);return;
+                        }
+                    }
+                    if(last){closeMic();state="Говорю · кнопка «Перебить»";ui.postDelayed(tryBargeIn,400);}
+                }
+            });
+            Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ru-RU");
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS,true);
+            current.startListening(i);
+        }catch(RuntimeException e){closeMic();}
+    }
     private File model;
     private final Runnable retry=this::listen;
     @Override public void onCreate(Bundle saved){
@@ -76,7 +119,7 @@ public final class RoomActivity extends GodotActivity {
     public void stopTalk(){runOnUiThread(()->end("Разговор завершён"));}
     public void interruptTalk(){runOnUiThread(()->{interruptNow();if(session)listen();else state="Разговор выключен";});}
     private void interruptNow(){
-        gen++;ui.removeCallbacks(retry);input.set("");closeMic();
+        gen++;ui.removeCallbacks(tryBargeIn);ui.removeCallbacks(retry);input.set("");closeMic();
         if(tts!=null)tts.stop();
         if(thinking&&Brain.supported)Brain.cancel();
         speaking=false;thinking=false;
@@ -151,11 +194,11 @@ public final class RoomActivity extends GodotActivity {
         speaking=true;state="Говорю · можно перебить";
         String id=String.valueOf(gen);
         if(!ready||tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,id)==TextToSpeech.ERROR)spoken(id);
-        else ui.postDelayed(()->{if(speaking&&id.equals(String.valueOf(gen))){tts.stop();spoken(id);}},65000);
+        else {ui.postDelayed(tryBargeIn,350);ui.postDelayed(()->{if(speaking&&id.equals(String.valueOf(gen))){tts.stop();spoken(id);}},65000);}
     }
     private void spoken(String id){
         if(!speaking||!id.equals(String.valueOf(gen)))return;
-        speaking=false;state="Пауза микрофона";if(session)ui.postDelayed(retry,400);
+        ui.removeCallbacks(tryBargeIn);closeMic();speaking=false;state="Пауза микрофона";if(session)ui.postDelayed(retry,400);
     }
     @Override public void onResume(){super.onResume();foreground=true;ui.post(this::afterGrant);}
     @Override public void onPause(){foreground=false;if(session||thinking||speaking)end("Разговор остановлен.");super.onPause();}

@@ -10,6 +10,7 @@ android {
         versionName '0.4'
         ndk { if (project.hasProperty('emulatorTrial')) { abiFilters 'x86_64' } else { abiFilters 'arm64-v8a','armeabi-v7a' } }
     }
+    packaging { jniLibs { useLegacyPackaging = true } }
     androidResources { noCompress += ['gd', 'tscn', 'godot'] }
 }
 dependencies {

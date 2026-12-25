@@ -9,7 +9,7 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,7 +49,7 @@ jobs:
           compression-level: 5
           retention-days: 2
       - name: Exercise scene in Android emulator
-        timeout-minutes: 7
+        timeout-minutes: 10
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
@@ -93,6 +93,11 @@ jobs:
             sleep 30
             adb exec-out screencap -p > response.png
           fi
+          adb shell am force-stop com.vianerapps.liya.voice3d
+          adb install -r liya-trial/app/build/outputs/apk/debug/app-debug.apk
+          adb shell am start -W -n com.vianerapps.liya.voice3d/com.vianerapps.trial.RoomActivity
+          sleep 7
+          adb exec-out screencap -p > restart.png
           adb shell pidof com.vianerapps.liya.voice3d
           adb logcat -d | grep 'LIYA_SCENE_READY'
           if adb logcat -d | grep -E 'SCRIPT ERROR|FATAL EXCEPTION|Program linking failed'; then exit 1; fi
