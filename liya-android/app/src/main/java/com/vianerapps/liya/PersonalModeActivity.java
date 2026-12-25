@@ -68,6 +68,7 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
     private TextToSpeech tts;
     private boolean personalAutoListening;
     private boolean openingPersonalChild;
+    private String pendingUserRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -492,6 +493,7 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
     }
 
     private void handlePersonalCommand(String raw) {
+        pendingUserRequest = raw;
         String command = raw.toLowerCase(Locale.ROOT);
         if (command.contains("мир лии") || command.contains("открой мир")) {
             personalAutoListening = false;
@@ -533,7 +535,8 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
         selection.setText("Отвечаю…");
         prefs.edit().putString("last_request", raw).apply();
         String capabilities = "Личный голосовой режим. Поддерживается обычный дружелюбный разговор и действия: выбрать танец 1-5, остановить танец, сделать быстрее или медленнее, сменить один из 7 образов, выбрать один из 2 пляжных купальников, сменить причёску, запомнить текущий танец. Текущие предпочтения: образ " + outfit + ", причёска " + hairstyle + ", любимый танец " + prefs.getInt("favorite_dance", 1) + ".";
-        LiyaAiClient.request(raw, "com.vianerapps.liya.personal", capabilities, action -> {
+        LiyaAiClient.request(raw, "com.vianerapps.liya.personal", capabilities, "", "",
+            prefs.getString("dialogue_history", ""), 0, false, action -> {
             switch (action.name) {
                 case "personal_dance_1": startDance(1); showAndSpeakPersonal("Включаю первый танец."); break;
                 case "personal_dance_2": startDance(2); showAndSpeakPersonal("Включаю второй танец."); break;
@@ -571,6 +574,13 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
     }
 
     private void showAndSpeakPersonal(String value) {
+        if (pendingUserRequest != null) {
+            String history = prefs.getString("dialogue_history", "")
+                + "\nТы: " + pendingUserRequest + "\nЛия: " + value;
+            if (history.length() > 2400) history = history.substring(history.length() - 2400);
+            prefs.edit().putString("dialogue_history", history).apply();
+            pendingUserRequest = null;
+        }
         // Personal mode is voice-first: do not cover the portrait with the
         // transcript or internal AI wording. Only a short state is shown.
         if (selection != null) selection.setText("Отвечаю голосом…");
