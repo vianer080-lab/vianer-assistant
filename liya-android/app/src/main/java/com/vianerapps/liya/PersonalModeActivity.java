@@ -201,6 +201,21 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
             prefs.edit().putInt("favorite_dance", lastDance).apply();
             showAndSpeakPersonal("Запомнила танец " + lastDance + ".");
         }));
+        menu.addView(button("Мир Лии · прототип", v -> {
+            personalAutoListening = false;
+            if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            startActivity(new Intent(this, LiyaWorldActivity.class));
+        }));
+        menu.addView(button("Написать в WhatsApp / Telegram", v -> {
+            personalAutoListening = false;
+            if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            startActivity(new Intent(this, LiyaMessageActivity.class));
+        }));
+        menu.addView(button("Копия памяти на карту", v -> {
+            personalAutoListening = false;
+            if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            startActivity(new Intent(this, LiyaBackupActivity.class));
+        }));
         menu.addView(button("Заблокировать", v -> {
             personalAutoListening = false;
             stopDance();
@@ -209,6 +224,23 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
         }));
 
         bottom.addView(menu);
+        LinearLayout typed = new LinearLayout(this);
+        typed.setOrientation(LinearLayout.HORIZONTAL);
+        EditText typedCommand = new EditText(this);
+        typedCommand.setSingleLine(true);
+        typedCommand.setTextColor(Color.WHITE);
+        typedCommand.setHintTextColor(Color.LTGRAY);
+        typedCommand.setHint("Напиши Лие, если голос не сработал");
+        typedCommand.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus && recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+        });
+        typed.addView(typedCommand, new LinearLayout.LayoutParams(0, dp(52), 1));
+        typed.addView(smallButton("➤", v -> {
+            String value = typedCommand.getText().toString().trim();
+            typedCommand.setText("");
+            if (!value.isEmpty()) handlePersonalCommand(value);
+        }), new LinearLayout.LayoutParams(dp(54), dp(52)));
+        bottom.addView(typed);
         Button menuButton = smallButton("МЕНЮ", v -> menu.setVisibility(menu.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         bottom.addView(menuButton, new LinearLayout.LayoutParams(-1, dp(48)));
         FrameLayout.LayoutParams bottomParams = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -232,6 +264,8 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
         });
         root.requestApplyInsets();
         setContentView(root);
+        root.setFocusableInTouchMode(true);
+        root.requestFocus();
 
         personalAutoListening = true;
         LiyaAccessibilityService service = LiyaAccessibilityService.getInstance();
@@ -455,7 +489,22 @@ public class PersonalModeActivity extends Activity implements TextToSpeech.OnIni
 
     private void handlePersonalCommand(String raw) {
         String command = raw.toLowerCase(Locale.ROOT);
-        if (command.contains("стоп")) { stopDance(); showAndSpeakPersonal("Остановилась."); }
+        if (command.contains("мир лии") || command.contains("открой мир")) {
+            personalAutoListening = false;
+            if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            startActivity(new Intent(this, LiyaWorldActivity.class));
+        }
+        else if ((command.contains("whatsapp") || command.contains("вотсап") || command.contains("ватсап") || command.contains("телеграм") || command.contains("telegram"))
+            && (command.contains("напиши") || command.contains("отправь") || command.contains("ответь"))) {
+            Intent draft = new Intent(this, LiyaMessageActivity.class);
+            if (command.contains("телеграм") || command.contains("telegram")) draft.putExtra("messenger", "telegram");
+            int colon = raw.indexOf(':');
+            if (colon >= 0) draft.putExtra("message", raw.substring(colon + 1).trim());
+            personalAutoListening = false;
+            if (recognizer != null) { recognizer.cancel(); recognizer.destroy(); recognizer = null; }
+            startActivity(draft);
+        }
+        else if (command.contains("стоп")) { stopDance(); showAndSpeakPersonal("Остановилась."); }
         else if (command.contains("медленнее")) { danceSpeed = Math.min(1500, danceSpeed + 220); startDance(lastDance); showAndSpeakPersonal("Хорошо, двигаюсь медленнее."); }
         else if (command.contains("быстрее")) { danceSpeed = Math.max(100, danceSpeed - 80); startDance(lastDance); showAndSpeakPersonal("Хорошо, двигаюсь быстрее."); }
         else if (command.contains("купальник") || command.contains("пляжный образ") || command.contains("на пляж")) {
