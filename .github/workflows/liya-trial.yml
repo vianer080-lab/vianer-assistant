@@ -63,9 +63,12 @@ jobs:
           adb shell am start -W -n com.vianerapps.liya.cleantrial/com.vianerapps.trial.RoomActivity
           sleep 12
           adb exec-out screencap -p > start.png
-          adb shell input tap 277 368
+          width=$(od -An -tu4 --endian=big -j16 -N4 start.png)
+          height=$(od -An -tu4 --endian=big -j20 -N4 start.png)
+          adb shell input tap $((width*38/100)) $((height*256/1000))
           sleep 4
           adb exec-out screencap -p > scene.png
+          ! cmp -s start.png scene.png || exit 1
           adb shell pidof com.vianerapps.liya.cleantrial
           adb logcat -d | grep 'LIYA_SCENE_READY'
           if adb logcat -d | grep -E 'SCRIPT ERROR|FATAL EXCEPTION|Program linking failed'; then exit 1; fi
