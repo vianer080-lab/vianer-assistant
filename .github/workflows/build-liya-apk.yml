@@ -35,11 +35,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
-          key: liya-android-signing-v1
-      - name: Require the existing Liya signing key
+          key: liya-world-signing-v1
+      - name: Require the existing prototype signing key
         run: |
           test -f ~/.android/debug.keystore || {
-            echo "Stable signing key is unavailable; refusing to create an incompatible update."
+            echo "Signing key unavailable. Restore the private keystore before building an update."
             exit 1
           }
       - name: Build debug APK
@@ -56,9 +56,37 @@ jobs:
           gradle --no-daemon :app:assembleDebug
           -PLIYA_API_URL="${{ secrets.LIYA_API_URL }}"
           -PLIYA_DEVICE_TOKEN="${{ secrets.LIYA_DEVICE_TOKEN }}"
-      - uses: actions/upload-artifact@v4
+          -PLIYA_WORLD_URL="${{ secrets.LIYA_WORLD_URL }}"
+          -PLIYA_SIGNING_FILE="$HOME/.android/debug.keystore"
+      - name: Verify package and signing certificate
+        run: |
+          apk=liya-android/app/build/outputs/apk/debug/app-debug.apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          apksigner=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$aapt" dump badging "$apk" | grep -F "package: name='com.vianerapps.liya.world'"
+          "$apksigner" verify --print-certs "$apk" | grep -qi '4da3ec5f81c47e02e15a85c320b59744b709dec7d0367dfdba036d1a62a1ae80'
+      - uses: actions/upload-artifact@v7
         with:
-          name: liya-android-apk
+          name: liya-world-prototype-apk
+          archive: false
           path: liya-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Encrypt a private recovery copy of the signing key
+        run: |
+          openssl rand -hex 32 > /tmp/liya-recovery-pass.txt
+          openssl enc -aes-256-cbc -salt -pbkdf2 \
+            -in ~/.android/debug.keystore -out /tmp/liya-signing.encrypted \
+            -pass file:/tmp/liya-recovery-pass.txt
+          openssl pkeyutl -encrypt -pubin -inkey liya-android/recovery-public.pem \
+            -in /tmp/liya-recovery-pass.txt -out /tmp/liya-pass.encrypted \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256
+          rm /tmp/liya-recovery-pass.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: liya-world-signing-recovery-encrypted
+          path: |
+            /tmp/liya-signing.encrypted
+            /tmp/liya-pass.encrypted
+          if-no-files-found: error
+          retention-days: 1

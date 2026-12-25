@@ -26,7 +26,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="Лия 1.3.4"
+        android:label="Лия Мир · прототип"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
@@ -53,6 +53,27 @@
             android:theme="@style/AppTheme" />
 
         <activity
+            android:name=".LiyaWorldActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".LiyaMessageActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".LiyaBackupActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
             android:name=".FullscreenLiyaActivity"
             android:exported="false"
             android:screenOrientation="portrait"
@@ -61,7 +82,7 @@
         <service
             android:name=".LiyaAccessibilityService"
             android:exported="true"
-            android:label="Лия 1.3.4 — управление экраном"
+            android:label="Лия Мир · управление экраном"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
