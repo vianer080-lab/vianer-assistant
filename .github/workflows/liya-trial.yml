@@ -2,7 +2,7 @@ name: Liya isolated 3D trial
 on:
   push:
     branches: [liya-3d-trial-03]
-    paths: ['liya-trial/**','.github/workflows/liya-trial.yml']
+    paths: ['liya-trial/app/**']
 permissions:
   contents: read
 jobs:
@@ -78,3 +78,4 @@ jobs:
           name: trial-preview
           path: '*.png'
           retention-days: 2
+

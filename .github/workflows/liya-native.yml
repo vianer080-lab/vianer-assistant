@@ -1,0 +1,21 @@
+name: Liya native dialogue
+on:
+  push:
+    branches: [liya-3d-trial-03]
+    paths: ['liya-trial/native/**','.github/workflows/liya-native.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash liya-trial/native/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native
+          path: liya-trial/native/libs
+          retention-days: 7

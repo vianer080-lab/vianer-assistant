@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.22)
+project(liya)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+add_subdirectory(llama.cpp EXCLUDE_FROM_ALL)
+add_library(liya SHARED voice.cpp)
+target_link_libraries(liya PRIVATE llama android log)
