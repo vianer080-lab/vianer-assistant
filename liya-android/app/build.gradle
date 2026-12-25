@@ -5,6 +5,8 @@ plugins {
 def liyaApiUrl = providers.gradleProperty("LIYA_API_URL").orElse("").get()
 def liyaDeviceToken = providers.gradleProperty("LIYA_DEVICE_TOKEN").orElse("").get()
 def liyaWorldUrl = providers.gradleProperty("LIYA_WORLD_URL").orElse("").get()
+def liyaSigningFile = providers.gradleProperty("LIYA_SIGNING_FILE")
+    .orElse(System.getProperty("user.home") + "/.android/debug.keystore").get()
 
 android {
     namespace "com.vianerapps.liya"
@@ -25,7 +27,19 @@ android {
         buildConfig true
     }
 
+    signingConfigs {
+        debug {
+            storeFile file(liyaSigningFile)
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
         release {
             minifyEnabled false
         }
