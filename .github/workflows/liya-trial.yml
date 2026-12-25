@@ -40,14 +40,18 @@ jobs:
         run: |
           set -eu
           export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           test -e /dev/kvm
           sudo chgrp "$(id -gn)" /dev/kvm
           sudo chmod g+rw /dev/kvm
-          sdkmanager "system-images;android-34;google_apis;x86_64" "emulator" >/dev/null
-          echo no | avdmanager create avd -n trial -k "system-images;android-34;google_apis;x86_64" --force
-          emulator -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 3072 > /tmp/boot.log 2>&1 &
-          trap 'tail -20 /tmp/boot.log; adb logcat -d | grep -Ei "godot|FATAL EXCEPTION|AndroidRuntime|SIGSEGV" | tail -80; adb emu kill || true' EXIT
-          timeout 90 adb wait-for-device
+          sdkmanager "system-images;android-30;default;x86_64" "emulator" >/dev/null
+          echo no | avdmanager create avd -n trial -k "system-images;android-30;default;x86_64" --force
+          find "$HOME" -name trial.ini -print
+          emulator -list-avds
+          emulator -avd trial -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader -memory 2048 > /tmp/boot.log 2>&1 &
+          trap 'tail -20 /tmp/boot.log; timeout 5 adb logcat -d | grep -Ei "godot|FATAL EXCEPTION|AndroidRuntime|SIGSEGV" | tail -80; timeout 5 adb emu kill || true' EXIT
+          timeout 70 adb wait-for-device
           for i in $(seq 1 60); do
             if adb shell getprop sys.boot_completed | grep -q 1; then break; fi
             sleep 2
