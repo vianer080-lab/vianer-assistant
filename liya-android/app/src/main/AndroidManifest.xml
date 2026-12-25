@@ -53,6 +53,27 @@
             android:theme="@style/AppTheme" />
 
         <activity
+            android:name=".LiyaWorldActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".LiyaMessageActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
+            android:name=".LiyaBackupActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:excludeFromRecents="true"
+            android:theme="@style/AppTheme" />
+
+        <activity
             android:name=".FullscreenLiyaActivity"
             android:exported="false"
             android:screenOrientation="portrait"
