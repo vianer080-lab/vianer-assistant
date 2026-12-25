@@ -36,12 +36,15 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: liya-android-signing-v1
-      - name: Require the existing Liya signing key
+      - name: Check the existing Liya signing key
+        id: signing
         run: |
-          test -f ~/.android/debug.keystore || {
-            echo "Stable signing key is unavailable; refusing to create an incompatible update."
-            exit 1
-          }
+          if test -f ~/.android/debug.keystore; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Stable signing key unavailable. Compile only; do not distribute this APK as an update."
+          fi
       - name: Build debug APK
         env:
           VOSK_MODEL_URL: https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
@@ -58,6 +61,7 @@ jobs:
           -PLIYA_DEVICE_TOKEN="${{ secrets.LIYA_DEVICE_TOKEN }}"
           -PLIYA_WORLD_URL="${{ secrets.LIYA_WORLD_URL }}"
       - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.available == 'true'
         with:
           name: liya-android-apk
           path: liya-android/app/build/outputs/apk/debug/app-debug.apk
