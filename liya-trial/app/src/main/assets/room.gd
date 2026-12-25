@@ -17,6 +17,12 @@ var top=false
 var phase=0
 var entry=LineEdit.new()
 var android_host
+var hear=Label.new()
+var transcript=Label.new()
+var model_btn=Button.new()
+var start_btn=Button.new()
+var finish_btn=Button.new()
+var scroll=ScrollContainer.new()
 var poll_time=0.0
 var manual=false
 var torso=Node3D.new()
@@ -54,6 +60,7 @@ func _ready():
 	var sun=DirectionalLight3D.new()
 	add_child(sun)
 	sun.rotation_degrees=Vector3(-55,-30,0)
+	sun.light_energy=0.76
 	sun.shadow_enabled=true
 	box(Vector3(0,-0.13,0),Vector3(5.1,0.2,4.7),"916648")
 	for i in 16:
@@ -96,7 +103,7 @@ func _ready():
 			stains.append(shape(self,Vector3((i-2)*0.71,0.009,j*1.08-0.53),Vector3(0.26,0.016,0.19),"976342",true))
 	var ui=VBoxContainer.new()
 	add_child(ui)
-	ui.position=Vector2(32,52)
+	ui.position=Vector2(32,42)
 	ui.add_theme_constant_override("separation",12)
 	status.add_theme_font_size_override("font_size",32)
 	status.add_theme_color_override("font_color",Color("164043"))
@@ -113,7 +120,7 @@ func _ready():
 	var input_row=HBoxContainer.new()
 	ui.add_child(input_row)
 	entry.placeholder_text="Твоя команда"
-	entry.custom_minimum_size=Vector2(315,66)
+	entry.custom_minimum_size=Vector2(458,66)
 	entry.add_theme_font_size_override("font_size",22)
 	entry.virtual_keyboard_enabled=true
 	entry.text_submitted.connect(submit)
@@ -126,18 +133,58 @@ func _ready():
 	input_row.add_child(send)
 	if Engine.has_singleton("AndroidRuntime"):
 		android_host=Engine.get_singleton("AndroidRuntime").getActivity()
-		var voice=Button.new()
-		voice.text="Голос"
-		voice.custom_minimum_size=Vector2(145,66)
-		voice.add_theme_font_size_override("font_size",25)
-		voice.pressed.connect(func(): android_host.listenRussian())
-		input_row.add_child(voice)
+		var panel=VBoxContainer.new()
+		panel.position=Vector2(30,1024)
+		panel.add_theme_constant_override("separation",10)
+		add_child(panel)
+		hear.add_theme_font_size_override("font_size",26)
+		hear.add_theme_color_override("font_color",Color("164043"))
+		panel.add_child(hear)
+		panel.add_child(scroll)
+		scroll.custom_minimum_size=Vector2(650,114)
+		scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.add_child(transcript)
+		transcript.custom_minimum_size=Vector2(624,0)
+		transcript.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		transcript.add_theme_font_size_override("font_size",24)
+		transcript.add_theme_color_override("font_color",Color("263556"))
+		var line=HBoxContainer.new()
+		panel.add_child(line)
+		var cut=Button.new()
+		for btn in [start_btn,cut,finish_btn]:
+			line.add_child(btn)
+			btn.custom_minimum_size=Vector2(210,72)
+			btn.add_theme_font_size_override("font_size",22)
+		start_btn.text="Начать разговор"
+		cut.text="Перебить"
+		finish_btn.text="Завершить"
+		start_btn.pressed.connect(func(): android_host.startTalk())
+		cut.pressed.connect(func(): android_host.interruptTalk())
+		finish_btn.pressed.connect(func(): android_host.stopTalk())
+		model_btn.custom_minimum_size=Vector2(650,65)
+		model_btn.add_theme_font_size_override("font_size",24)
+		panel.add_child(model_btn)
+		model_btn.pressed.connect(func(): android_host.downloadModel())
+	else:
+		for unused in [hear,transcript,model_btn,start_btn,finish_btn,scroll]: unused.free()
 	pose()
 	print("LIYA_SCENE_READY voice=",android_host!=null)
 	if "--test" in OS.get_cmdline_user_args():
 		call_deferred("test")
 func submit(s):
 	entry.release_focus()
+	if android_host!=null:
+		if str(s).strip_edges().is_empty(): return
+		var handled=command(s)
+		var response=""
+		if handled:
+			if "камер" in str(s).to_lower(): response="Сменила ракурс."
+			elif not active: response="Остановилась."
+			elif manual: response="Мою пол руками."
+			else: response="Мою пол шваброй."
+		entry.clear()
+		android_host.respond(str(s),response)
+		return
 	if command(s):
 		entry.clear()
 	else:
@@ -173,6 +220,13 @@ func _process(dt):
 		poll_time-=dt
 		if poll_time<=0:
 			poll_time=0.12
+			hear.text=android_host.voiceState()
+			var message=android_host.subtitle()
+			if transcript.text!=message:
+				transcript.text=message
+				scroll.scroll_vertical=0
+			model_btn.text=android_host.modelState()
+			start_btn.disabled=android_host.talking()
 			var phrase=android_host.readPhrase()
 			if phrase!=null and phrase!="":
 				submit(str(phrase))
@@ -241,7 +295,7 @@ func pose():
 	if t>=2:
 		for n in stains:
 			if abs(n.position.x-foot.x)<0.32 and abs(n.position.z-foot.z)<0.26: n.visible=false
-	cam.size=9.7 if top else 10.4
+	cam.size=13.8 if top else 14.5
 	var focus=Vector3(p.x*0.13,0.8,0)
 	cam.position=focus+(Vector3(0,9,0.1) if top else Vector3(4,5.9,9))
 	cam.look_at(focus)
@@ -294,7 +348,7 @@ func scrub():
 			if n.position.distance_to(pad.position)<0.21: n.visible=false
 	phase=0 if t<2 else row+1
 	if t>=duration: phase=4
-	cam.size=9.7 if top else 10.4
+	cam.size=13.8 if top else 14.5
 	var focus=Vector3(p.x*0.13,0.8,0)
 	cam.position=focus+(Vector3(0,9,0.1) if top else Vector3(4,5.9,9))
 	cam.look_at(focus)

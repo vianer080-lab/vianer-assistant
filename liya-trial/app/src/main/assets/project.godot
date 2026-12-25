@@ -4,7 +4,7 @@ config/name="Лия • Уборка"
 run/main_scene="res://room.tscn"
 [display]
 window/size/viewport_width=720
-window/size/viewport_height=1000
+window/size/viewport_height=1440
 window/stretch/mode="canvas_items"
 window/handheld/orientation=1
 [rendering]

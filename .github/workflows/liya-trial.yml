@@ -2,9 +2,10 @@ name: Liya isolated 3D trial
 on:
   push:
     branches: [liya-3d-trial-03]
-    paths: ['liya-trial/app/**']
+    paths: ['liya-trial/app/**','.github/workflows/liya-trial.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -21,20 +22,32 @@ jobs:
         with:
           gradle-version: '8.11.1'
           cache-disabled: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: native
+          run-id: 51834772512
+          github-token: ${{ github.token }}
+          path: /tmp/inference
+      - run: |
+          dest=liya-trial/app/src/main
+          mkdir -p "$dest/jniLibs"
+          cp -r /tmp/inference/{arm64-v8a,x86_64} "$dest/jniLibs/"
+          cp /tmp/inference/LICENSE-llama.txt "$dest/assets/"
+          cat /tmp/inference/ref.txt
       - run: gradle --no-daemon -p liya-trial :app:assembleDebug
       - run: |
-          cp liya-trial/app/build/outputs/apk/debug/app-debug.apk Liya-Trial.apk
+          cp liya-trial/app/build/outputs/apk/debug/app-debug.apk Liya-Dialog.apk
           tools=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1 | xargs dirname)
-          "$tools/apksigner" verify --print-certs Liya-Trial.apk
-          "$tools/aapt" dump badging Liya-Trial.apk | head -50
-          unzip -tq Liya-Trial.apk
-          sha256sum Liya-Trial.apk
+          "$tools/apksigner" verify --print-certs Liya-Dialog.apk
+          "$tools/aapt" dump badging Liya-Dialog.apk | head -50
+          unzip -tq Liya-Dialog.apk
+          sha256sum Liya-Dialog.apk
       - uses: actions/upload-artifact@v4
         with:
           name: liya-3d-trial
-          path: Liya-Trial.apk
-          compression-level: 0
-          retention-days: 7
+          path: Liya-Dialog.apk
+          compression-level: 5
+          retention-days: 2
       - name: Exercise scene in Android emulator
         timeout-minutes: 7
         run: |
@@ -58,18 +71,29 @@ jobs:
           done
           adb shell wm size 720x1440
           adb shell input keyevent 82
-          adb install -r Liya-Trial.apk
+          gradle --no-daemon -p liya-trial :app:assembleDebug -PemulatorTrial
+          adb install -r liya-trial/app/build/outputs/apk/debug/app-debug.apk
           adb logcat -c
-          adb shell am start -W -n com.vianerapps.liya.cleantrial/com.vianerapps.trial.RoomActivity
+          adb shell am start -W -n com.vianerapps.liya.voice3d/com.vianerapps.trial.RoomActivity
           sleep 12
           adb exec-out screencap -p > start.png
           width=$(od -An -tu4 --endian=big -j16 -N4 start.png)
           height=$(od -An -tu4 --endian=big -j20 -N4 start.png)
-          adb shell input tap $((width*38/100)) $((height*256/1000))
+          adb shell input tap $((width*38/100)) $((height*102/1000))
           sleep 4
           adb exec-out screencap -p > scene.png
           ! cmp -s start.png scene.png || exit 1
-          adb shell pidof com.vianerapps.liya.cleantrial
+          if curl --max-time 65 -fsSL 'https://huggingface.co/unsloth/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_K_M.gguf' -o /tmp/qwen && echo 'ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a  /tmp/qwen' | sha256sum -c -; then
+            adb shell run-as com.vianerapps.liya.voice3d mkdir -p files
+            adb shell -T run-as com.vianerapps.liya.voice3d sh -c "'cat > files/qwen3.gguf'" < /tmp/qwen
+            adb shell input tap $((width*23/100)) $((height*162/1000))
+            sleep 1
+            adb shell input text '2+2'
+            adb shell input keyevent 66
+            sleep 30
+            adb exec-out screencap -p > response.png
+          fi
+          adb shell pidof com.vianerapps.liya.voice3d
           adb logcat -d | grep 'LIYA_SCENE_READY'
           if adb logcat -d | grep -E 'SCRIPT ERROR|FATAL EXCEPTION|Program linking failed'; then exit 1; fi
       - uses: actions/upload-artifact@v4
